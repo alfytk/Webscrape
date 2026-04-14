@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="WebScrape Pro — extract text, links, images and metadata from any web page.">
+    <title>WebScrape Pro</title>
+    <!-- Favicon — inline SVG so no extra image asset is needed -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🕷️</text></svg>">
+    <link rel="stylesheet" href="static/css/style.css">
+</head>
+<body>
+
+    <!-- ============================================================ -->
+    <!-- Sticky Navbar                                                  -->
+    <!-- ============================================================ -->
+    <nav class="navbar" role="banner">
+        <div class="nav-brand">
+            <span class="brand-icon" aria-hidden="true">🕷️</span>
+            <span class="brand-name">WebScrape Pro</span>
+        </div>
+        <div class="nav-actions">
+            <button class="nav-btn" id="historyToggle" title="View scrape history">
+                🕘 History
+            </button>
+            <button class="nav-btn" id="clearHistoryBtn" title="Clear all history">
+                🗑 Clear
+            </button>
+        </div>
+    </nav>
+
+    <!-- ============================================================ -->
+    <!-- History Sidebar (slide-in panel)                              -->
+    <!-- ============================================================ -->
+    <div class="sidebar-overlay" id="sidebarOverlay" aria-hidden="true"></div>
+
+    <aside class="history-sidebar" id="historySidebar" aria-label="Scrape history">
+        <div class="sidebar-header">
+            <h2>Scrape History</h2>
+            <button class="close-btn" id="closeSidebar" aria-label="Close history">&times;</button>
+        </div>
+        <div class="history-list" id="historyList"></div>
+    </aside>
+
+    <!-- ============================================================ -->
+    <!-- Main Content                                                   -->
+    <!-- ============================================================ -->
+    <main class="main">
+        <div class="container">
+
+            <!-- Hero -->
+            <header class="hero">
+                <h1>Web Scraper Tool</h1>
+                <p>Extract text, links, images &amp; metadata from any web page</p>
+            </header>
+
+            <!-- Input Card -->
+            <section class="card input-card" aria-label="URL input">
+                <div class="input-row">
+                    <input
+                        type="url"
+                        id="urlInput"
+                        class="url-input"
+                        placeholder="https://example.com  or  https://api.example.com/data"
+                        autocomplete="url"
+                        spellcheck="false"
+                    >
+                    <button class="btn btn-primary" id="scrapeBtn">
+                        <span>Scrape</span>
+                    </button>
+                </div>
+
+                <!-- Quick-example buttons (injected by JS) -->
+                <div class="quick-examples">
+                    <span class="examples-label">Quick examples:</span>
+                    <div class="example-btns" id="exampleBtns"></div>
+                </div>
+
+                <!-- Extraction options -->
+                <div class="options-row" role="group" aria-label="Extraction options">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="extractText" checked>
+                        <span>Text</span>
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="extractLinks" checked>
+                        <span>Links</span>
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="extractImages">
+                        <span>Images</span>
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="extractHeaders">
+                        <span>Headers</span>
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="extractMeta" checked>
+                        <span>Metadata</span>
+                    </label>
+                    <div class="proxy-option">
+                        <label for="proxyMode" class="proxy-label">Proxy:</label>
+                        <select id="proxyMode" class="proxy-select" title="How to route the request">
+                            <option value="local" selected>🖥 Local Backend (real sites)</option>
+                            <option value="cors">🌐 CORS Proxy (free)</option>
+                            <option value="direct">⚡ Direct (open APIs only)</option>
+                        </select>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Info notice -->
+            <div class="alert alert-info" id="corsNotice" role="note">
+                <strong>🖥 Local Backend</strong> — run <code>python3 server.py</code> in a terminal, then scrape any real site (Wikipedia, BBC, etc.).<br>
+                <strong>🌐 CORS Proxy</strong> — no setup, works for small/simple sites via free public proxies.<br>
+                <strong>⚡ Direct</strong> — fastest; use only for open APIs (GitHub, JSONPlaceholder).
+            </div>
+
+            <!-- Loading indicator -->
+            <div class="loading-bar" id="loading" style="display:none;" role="status" aria-live="polite">
+                <div class="spinner" aria-hidden="true"></div>
+                <span>Scraping…</span>
+            </div>
+
+            <!-- Error message -->
+            <div class="alert alert-error" id="error" style="display:none;" role="alert" aria-live="assertive"></div>
+
+            <!-- ====================================================== -->
+            <!-- Results                                                  -->
+            <!-- ====================================================== -->
+            <div id="results" style="display:none;">
+
+                <!-- Export bar -->
+                <div class="export-bar">
+                    <span class="export-label">Export results:</span>
+                    <button class="btn btn-sm" id="exportJson">⬇ JSON</button>
+                    <button class="btn btn-sm" id="exportCsv">⬇ CSV</button>
+                </div>
+
+                <!-- Metadata -->
+                <div class="card result-card" id="metaSection" style="display:none;">
+                    <div class="card-header">
+                        <h3>🏷️ Page Metadata</h3>
+                        <button class="copy-btn" data-target="metaResults">Copy</button>
+                    </div>
+                    <div id="metaResults"></div>
+                </div>
+
+                <!-- Headers -->
+                <div class="card result-card" id="headersSection" style="display:none;">
+                    <div class="card-header">
+                        <h3>📋 Headers <span class="badge" id="headersCount">0</span></h3>
+                        <button class="copy-btn" data-target="headersResults">Copy</button>
+                    </div>
+                    <div id="headersResults"></div>
+                    <button class="show-more-btn" id="headersShowMore" style="display:none;"></button>
+                </div>
+
+                <!-- Text Content -->
+                <div class="card result-card" id="textSection" style="display:none;">
+                    <div class="card-header">
+                        <h3>📝 Text Content <span class="badge" id="textCount">0</span></h3>
+                        <button class="copy-btn" data-target="textResults">Copy</button>
+                    </div>
+                    <div id="textResults"></div>
+                    <button class="show-more-btn" id="textShowMore" style="display:none;"></button>
+                </div>
+
+                <!-- Links -->
+                <div class="card result-card" id="linksSection" style="display:none;">
+                    <div class="card-header">
+                        <h3>🔗 Links <span class="badge" id="linksCount">0</span></h3>
+                        <button class="copy-btn" data-target="linksResults">Copy</button>
+                    </div>
+                    <div id="linksResults"></div>
+                    <button class="show-more-btn" id="linksShowMore" style="display:none;"></button>
+                </div>
+
+                <!-- Images -->
+                <div class="card result-card" id="imagesSection" style="display:none;">
+                    <div class="card-header">
+                        <h3>🖼️ Images <span class="badge" id="imagesCount">0</span></h3>
+                        <button class="copy-btn" data-target="imagesResults">Copy</button>
+                    </div>
+                    <div id="imagesResults"></div>
+                    <button class="show-more-btn" id="imagesShowMore" style="display:none;"></button>
+                </div>
+
+            </div><!-- /#results -->
+
+        </div><!-- /.container -->
+    </main>
+
+    <footer class="footer">
+        <p>WebScrape Pro &mdash; browser-based extraction tool</p>
+    </footer>
+
+    <script src="static/js/scraper.js"></script>
+</body>
+</html>
